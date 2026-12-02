@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConnectHub Login</title>
+<style>
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#1769ff,#853cff);
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+}
+.card {
+  background:white;
+  padding:28px;
+  border-radius:18px;
+  width:85%;
+  max-width:360px;
+  text-align:center;
+}
+input {
+  width:100%;
+  box-sizing:border-box;
+  padding:14px;
+  margin:9px 0;
+  border:1px solid #ddd;
+  border-radius:9px;
+}
+button {
+  width:100%;
+  padding:13px;
+  background:#1769ff;
+  color:white;
+  border:0;
+  border-radius:9px;
+  margin-top:10px;
+  font-size:16px;
+}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>🌐 ConnectHub</h1>
+<p>Connect with your world</p>
+
+<h2>Create Account</h2>
+<form onsubmit="signup(event)">
+<input id="name" placeholder="Your Name" required>
+<input id="email" type="email" placeholder="Email" required>
+<input id="password" type="password" placeholder="Password" minlength="8" required>
+<button type="submit">Sign Up</button>
+</form>
+
+<p id="message"></p>
+</div>
+<script>
+function signup(event) {
+ event.preventDefault();
+ document.getElementById("message").textContent =
+ "Demo form ready! Secure account registration will be connected next.";
+}
+</script>
+</body>
+</html>
