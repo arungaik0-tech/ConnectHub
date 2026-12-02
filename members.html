@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConnectHub Members</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <style>
+    body { font-family: Arial; padding: 15px; background: #f4f5f8; }
+    .member { background: white; padding: 15px; margin: 12px 0; border-radius: 12px; }
+    button { padding: 9px 18px; background: #1877f2; color: white; border: 0; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h2>ConnectHub Members</h2>
+  <p id="status">Loading members...</p>
+  <div id="members"></div>
+
+  <script>
+    async function loadMembers() {
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      const user = sessionData.session?.user;
+
+      if (!user) {
+        document.getElementById("status").textContent = "Please login first.";
+        return;
+      }
+
+      const { data: profiles, error } = await supabaseClient
+        .from("profiles")
+        .select("id, full_name, username, avatar_url")
+        .neq("id", user.id);
+
+      if (error) {
+        document.getElementById("status").textContent = error.message;
+        return;
+      }
+
+      const { data: follows, error: followError } = await supabaseClient
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", user.id);
+
+      if (followError) {
+        document.getElementById("status").textContent = followError.message;
+        return;
+      }
+
+      const following = new Set((follows || []).map(f => f.following_id));
+      const container = document.getElementById("members");
+      container.innerHTML = "";
+
+      if (!profiles || profiles.length === 0) {
+        document.getElementById("status").textContent = "No other members found yet.";
+        return;
+      }
+
+      document.getElementById("status").textContent = "Members";
+
+      profiles.forEach(profile => {
+        const card = document.createElement("div");
+        card.className = "member";
+
+        const name = document.createElement("h3");
+        name.textContent = profile.full_name || profile.username || "ConnectHub Member";
+
+        const button = document.createElement("button");
+        button.textContent = following.has(profile.id) ? "Unfollow" : "Follow";
+
+        button.onclick = async () => {
+          button.disabled = true;
+
+          if (following.has(profile.id)) {
+            const { error } = await supabaseClient
+              .from("follows")
+              .delete()
+              .eq("follower_id", user.id)
+              .eq("following_id", profile.id);
+
+            if (!error) {
+              following.delete(profile.id);
+              button.textContent = "Follow";
+            } else {
+              alert(error.message);
+            }
+          } else {
+            const { error } = await supabaseClient
+              .from("follows")
+              .insert({
+                follower_id: user.id,
+                following_id: profile.id
+              });
+
+            if (!error) {
+              following.add(profile.id);
+              button.textContent = "Unfollow";
+            } else {
+              alert(error.message);
+            }
+          }
+
+          button.disabled = false;
+        };
+
+        card.appendChild(name);
+        card.appendChild(button);
+        container.appendChild(card);
+      });
+    }
+
+    loadMembers();
+  </script>
+</body>
+</html>
