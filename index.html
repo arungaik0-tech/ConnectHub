@@ -1,108 +1,129 @@
 
+   
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ConnectHub - Social Media</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f0f2f5;
-      color: #222;
-    }
-    header {
-      background: #1769ff;
-      color: white;
-      padding: 18px;
-      font-size: 25px;
-      font-weight: bold;
-      position: sticky;
-      top: 0;
-    }
-    main {
-      max-width: 600px;
-      margin: 20px auto;
-      padding: 12px;
-    }
-    .card {
-      background: white;
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 8px #0001;
-    }
-    input, textarea {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #ddd;
-      border-radius: 10px;
-      margin: 8px 0;
-      font-size: 16px;
-    }
-    button {
-      background: #1769ff;
-      color: white;
-      border: 0;
-      border-radius: 9px;
-      padding: 11px 18px;
-      cursor: pointer;
-    }
-    .post { line-height: 1.5; }
-    .muted { color: #777; font-size: 13px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConnectHub</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f2f5;font-family:Arial;color:#222}
+header{background:#1769ff;color:white;padding:18px;font-size:24px;font-weight:bold}
+main{max-width:600px;margin:20px auto;padding:12px}
+.card{background:white;padding:18px;border-radius:14px;margin-bottom:15px}
+input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:9px;margin:8px 0;font-size:16px}
+button{background:#1769ff;color:white;border:0;border-radius:9px;padding:12px 18px;cursor:pointer}
+.post{overflow-wrap:anywhere}
+.muted{color:#777;font-size:13px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
 </head>
 <body>
-  <header>🌐 ConnectHub</header>
-  <main>
-    <section class="card">
-      <h2>Welcome to ConnectHub!</h2>
-      <p>Connect • Share • Discover</p>
-    </section>
+<header>🌐 ConnectHub</header>
+<main>
+<section class="card">
+<nav>
+<b>Welcome to ConnectHub!</b>
+<a href="login.html">Login / Signup</a>
+</nav>
+<p>Connect • Share • Discover</p>
+<p id="account">Checking account...</p>
+<button id="logout" hidden>Logout</button>
+</section>
 
-    <section class="card">
-      <h3>Create a post</h3>
-      <textarea id="postText" placeholder="What's on your mind?"></textarea>
-      <button onclick="addPost()">Share Post</button>
-    </section>
+<section class="card" id="composer" hidden>
+<h3>Create a Post</h3>
+<textarea id="postText" placeholder="What's on your mind?"></textarea>
+<button id="share">Share Post</button>
+<p id="message"></p>
+</section>
 
-    <section id="feed">
-      <article class="card post">
-        <b>ConnectHub</b>
-        <p>Welcome! Your social world starts here. 🚀</p>
-        <span class="muted">First post</span>
-      </article>
-    </section>
-  </main>
+<h3>Latest Posts</h3>
+<section id="feed">Loading posts...</section>
+</main>
 
-  <script>
-    function addPost() {
-      const input = document.getElementById("postText");
-      const value = input.value.trim();
-      if (!value) {
-        alert("Please write something first!");
-        return;
-      }
+<script src="supabase.js"></script>
+<script>
+const feed=document.getElementById("feed");
+const account=document.getElementById("account");
+const composer=document.getElementById("composer");
+const logout=document.getElementById("logout");
+const message=document.getElementById("message");
 
-      const card = document.createElement("article");
-      card.className = "card post";
+async function loadAccount(){
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error){account.textContent=error.message;return;}
+ const session=data.session;
+ composer.hidden=!session;
+ logout.hidden=!session;
+ account.textContent=session
+ ? "Logged in: "+session.user.email
+ : "You are viewing ConnectHub as a visitor.";
+}
 
-      const title = document.createElement("b");
-      title.textContent = "You";
+async function loadPosts(){
+ feed.textContent="Loading posts...";
+ const {data,error}=await supabaseClient
+ .from("posts")
+ .select("id,content,created_at")
+ .order("created_at",{ascending:false})
+ .limit(50);
 
-      const paragraph = document.createElement("p");
-      paragraph.textContent = value;
+ if(error){feed.textContent="Error: "+error.message;return;}
+ feed.replaceChildren();
 
-      const time = document.createElement("span");
-      time.className = "muted";
-      time.textContent = "Just now";
+ if(!data.length){
+ feed.textContent="No posts yet. Be the first to share!";
+ return;
+ }
 
-      card.append(title, paragraph, time);
-      document.getElementById("feed").prepend(card);
-      input.value = "";
-    }
-  </script>
+ data.forEach(post=>{
+ const card=document.createElement("article");
+ card.className="card post";
+ const heading=document.createElement("b");
+ heading.textContent="ConnectHub Member";
+ const content=document.createElement("p");
+ content.textContent=post.content;
+ const date=document.createElement("span");
+ date.className="muted";
+ date.textContent=new Date(post.created_at).toLocaleString();
+ card.append(heading,content,date);
+ feed.append(card);
+ });
+}
+
+document.getElementById("share").addEventListener("click",async()=>{
+ const text=document.getElementById("postText").value.trim();
+ if(!text){message.textContent="Write something first.";return;}
+ message.textContent="Publishing...";
+ const {data}=await supabaseClient.auth.getSession();
+ if(!data.session){message.textContent="Please login first.";return;}
+
+ const {error}=await supabaseClient.from("posts").insert({
+ user_id:data.session.user.id,
+ content:text
+ });
+ if(error){message.textContent=error.message;return;}
+ document.getElementById("postText").value="";
+ message.textContent="Post published!";
+ await loadPosts();
+});
+
+logout.addEventListener("click",async()=>{
+ const {error}=await supabaseClient.auth.signOut();
+ if(error){message.textContent=error.message;return;}
+ location.reload();
+});
+
+supabaseClient.auth.onAuthStateChange(()=>{
+ setTimeout(()=>{loadAccount();loadPosts();},0);
+});
+
+loadAccount();
+loadPosts();
+</script>
 </body>
 </html>
+   
