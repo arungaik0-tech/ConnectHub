@@ -1,31 +1,32 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ConnectHub Login</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body {
   margin:0;
-  font-family:Arial,sans-serif;
   background:linear-gradient(135deg,#1769ff,#853cff);
+  font-family:Arial;
   min-height:100vh;
   display:grid;
   place-items:center;
 }
 .card {
   background:white;
-  padding:28px;
+  padding:25px;
   border-radius:18px;
   width:85%;
   max-width:360px;
-  text-align:center;
 }
 input {
   width:100%;
   box-sizing:border-box;
-  padding:14px;
+  padding:13px;
   margin:9px 0;
   border:1px solid #ddd;
   border-radius:9px;
@@ -38,8 +39,8 @@ button {
   border:0;
   border-radius:9px;
   margin-top:10px;
-  font-size:16px;
 }
+#message { overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
@@ -47,21 +48,74 @@ button {
 <h1>🌐 ConnectHub</h1>
 <p>Connect with your world</p>
 
-<h2>Create Account</h2>
-<form onsubmit="signup(event)">
-<input id="name" placeholder="Your Name" required>
-<input id="email" type="email" placeholder="Email" required>
-<input id="password" type="password" placeholder="Password" minlength="8" required>
-<button type="submit">Sign Up</button>
-</form>
+<input id="name" placeholder="Your Name">
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password (8+ characters)">
 
+<button onclick="signup()">Create Account</button>
+<button onclick="login()">Login</button>
 <p id="message"></p>
 </div>
+
+<script src="supabase.js"></script>
 <script>
-function signup(event) {
- event.preventDefault();
- document.getElementById("message").textContent =
- "Demo form ready! Secure account registration will be connected next.";
+async function signup() {
+ const name = document.getElementById("name").value.trim();
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ const message = document.getElementById("message");
+
+ if (!name || !email || password.length < 8) {
+   message.textContent = "Enter name, email and password (8+ characters).";
+   return;
+ }
+
+ message.textContent = "Creating account...";
+
+ const {data,error} = await supabaseClient.auth.signUp({
+   email,
+   password,
+   options: {
+     data: { full_name: name }
+   }
+ });
+
+ if (error) {
+   message.textContent = error.message;
+   return;
+ }
+
+ if (data.user && data.session) {
+   const {error: profileError} = await supabaseClient
+     .from("profiles")
+     .upsert({id:data.user.id, full_name:name});
+
+   if (profileError) {
+     message.textContent = "Account created, profile error: " + profileError.message;
+     return;
+   }
+ }
+
+ message.textContent = data.session
+   ? "Account created! You are logged in."
+   : "Check your email to confirm your account.";
+}
+
+async function login() {
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+ const message = document.getElementById("message");
+
+ message.textContent = "Logging in...";
+
+ const {data,error} = await supabaseClient.auth.signInWithPassword({
+   email,password
+ });
+
+ message.textContent = error
+   ? error.message
+   : "Welcome to ConnectHub! Login successful.";
 }
 </script>
 </body>
